@@ -1,6 +1,6 @@
-# llm-evals-and-guardrails-guide
+# LLM Evals and Guardrails Guide: Test LLM Apps, RAG and Agents, and Defend Against Prompt Injection
 
-A practical guide, with tested code, to two questions every team shipping an LLM feature runs into:
+A practical guide, with tested Python code, for developers who ship LLM features. It answers two questions every team shipping an LLM feature runs into:
 
 1. **How do I know it works?** Evals for LLM apps, RAG and agents: deterministic checks, golden sets, LLM-as-judge and how to calibrate it, retrieval metrics, agent trajectory checks, flaky results, and gating it all in CI.
 2. **How do I stop it being turned against me?** Prompt injection, direct and indirect, and the layered guardrails that still hold when the model has been fooled, mapped to the OWASP Top 10 for LLM Applications (2025).
@@ -17,6 +17,7 @@ The centrepiece is a small support-bot demo built twice. **v1** is wired the way
 - [The code](#the-code)
 - [One-page checklist](#one-page-checklist)
 - [FAQ](#faq)
+- [Related repositories](#related-repositories)
 - [Sources](#sources)
 - [Contributing](#contributing)
 - [License](#license)
@@ -122,13 +123,13 @@ The fake model obeys instructions wherever they appear, including in documents a
 
 | Path | What it is |
 |---|---|
-| [src/evalkit/](src/evalkit/) | Assertions, golden-set runner with baselines, judge interface with a fake judge and calibration, retrieval metrics, agent trajectory checker, statistics |
-| [src/guardkit/](src/guardkit/) | Input checks, output checks, tool allowlist wrapper with confirmation and audit log, injection corpus runner |
-| [src/demo/](src/demo/) | Fake model, fake world (help centre, customers, web pages), agent loop, and the v1 and v2 builds |
+| [src/evalkit/assertions.py](src/evalkit/assertions.py), [golden.py](src/evalkit/golden.py), [judge.py](src/evalkit/judge.py), [retrieval.py](src/evalkit/retrieval.py), [trajectory.py](src/evalkit/trajectory.py), [stats.py](src/evalkit/stats.py) | Assertions, golden-set runner with baselines, judge interface with a fake judge and calibration, retrieval metrics, agent trajectory checker, statistics |
+| [src/guardkit/input_checks.py](src/guardkit/input_checks.py), [output_checks.py](src/guardkit/output_checks.py), [tools.py](src/guardkit/tools.py), [corpus.py](src/guardkit/corpus.py) | Input checks, output checks, tool allowlist wrapper with confirmation and audit log, injection corpus runner |
+| [src/demo/fake_llm.py](src/demo/fake_llm.py), [world.py](src/demo/world.py), [agent.py](src/demo/agent.py), [apps.py](src/demo/apps.py) | Fake model, fake world (help centre, customers, web pages), agent loop, and the v1 and v2 builds |
 | [attacks/corpus.jsonl](attacks/corpus.jsonl) | 13 attack cases, each with an effect-based success detector and OWASP tags |
-| [evals/](evals/) | Golden set, retrieval labels, committed baseline, and the three command-line runners |
-| [promptfoo/](promptfoo/) | Promptfoo config and custom provider |
-| [tests/](tests/) | Unit tests for both kits, the attack demonstration, entry points and the CI workflow |
+| [evals/golden.jsonl](evals/golden.jsonl), [retrieval.jsonl](evals/retrieval.jsonl), [baseline.json](evals/baseline.json), [run.py](evals/run.py) | Golden set, retrieval labels, committed baseline, and the three command-line runners |
+| [promptfoo/promptfooconfig.yaml](promptfoo/promptfooconfig.yaml), [provider.py](promptfoo/provider.py) | Promptfoo config and custom provider |
+| [tests/test_attacks.py](tests/test_attacks.py), [test_evalkit.py](tests/test_evalkit.py), [test_guardkit.py](tests/test_guardkit.py) and others | Unit tests for both kits, the attack demonstration, entry points and the CI workflow |
 | [.github/workflows/evals.yml](.github/workflows/evals.yml) | The CI gate. Schema-validated and actionlint-clean; not yet run on GitHub |
 
 `evalkit` and `guardkit` depend only on Pydantic. They are small on purpose: read them, copy what you need, and replace the fakes with your model client.
@@ -163,7 +164,7 @@ The fake model obeys instructions wherever they appear, including in documents a
 
 ## FAQ
 
-### How do you evaluate LLM applications?
+### How do you evaluate an LLM application?
 
 Start with 20 to 50 real inputs and deterministic checks on each: facts the answer must include, content it must not, a length limit, valid structure. Run them through the same code path production uses, on every change, and gate merges on the result. Add model-graded checks only for properties a rule cannot express, and calibrate them against people first. [The eval pyramid](docs/02-eval-pyramid.md) covers the layers.
 
@@ -203,9 +204,19 @@ Checks and limits around a model that constrain what goes in, what comes out and
 
 OWASP's list of ten security risks for applications built on large language models, with descriptions, example attacks and mitigations for each. The 2025 edition runs from LLM01:2025 Prompt Injection to LLM10:2025 Unbounded Consumption. [Each entry mapped to this repo](docs/12-owasp-llm-top-10.md).
 
-### Should I use Promptfoo, Ragas or write my own?
+### Promptfoo, DeepEval or Ragas: which should I use?
 
-Use what fits. Promptfoo is good for side-by-side prompt and model comparisons in YAML and has red-team plugins. Ragas provides LLM-based RAG metrics. Plain pytest with small helpers, like `evalkit`, gives you direct access to internal state such as audit logs and side effects. This repo runs the same cases in pytest and in [Promptfoo](docs/14-promptfoo.md).
+This repo does not use or measure DeepEval, so it says nothing about it. Use what fits. Promptfoo is good for side-by-side prompt and model comparisons in YAML and has red-team plugins. Ragas provides LLM-based RAG metrics. Plain pytest with small helpers, like `evalkit`, gives you direct access to internal state such as audit logs and side effects. This repo runs the same cases in pytest and in [Promptfoo](docs/14-promptfoo.md).
+
+## Related repositories
+
+- [rag-pipeline-cookbook](https://github.com/arslanramay/rag-pipeline-cookbook) — go here to build a RAG pipeline with retrieval metrics and a CI quality gate
+- [production-ai-backend](https://github.com/arslanramay/production-ai-backend) — go here for a FastAPI service with an eval harness next to the code
+- [ai-agent-frameworks-compared](https://github.com/arslanramay/ai-agent-frameworks-compared) — go here to see the same agent built in several frameworks, with golden tests
+- [mcp-server-cookbook](https://github.com/arslanramay/mcp-server-cookbook) — go here for MCP server lessons, including a security checklist and tool-poisoning checks
+- [claude-code-engineering-playbook](https://github.com/arslanramay/claude-code-engineering-playbook) — go here for hooks and rules that enforce checks in a Claude Code workflow
+- [awesome-typescript-ai-agents](https://github.com/arslanramay/awesome-typescript-ai-agents) — go here for TypeScript evals and tracing tools
+- [ai-engineering-toolkit](https://github.com/arslanramay/ai-engineering-toolkit) — go here for a wider list of evaluation and observability tools
 
 ## Sources
 
