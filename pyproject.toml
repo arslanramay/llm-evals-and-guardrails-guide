@@ -1,0 +1,65 @@
+[project]
+name = "llm-evals-and-guardrails-guide"
+version = "0.1.0"
+description = "A practical guide, with tested code, to evaluating LLM apps, RAG and agents and defending them against prompt injection."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Arslan Ramay" }]
+requires-python = ">=3.12"
+# Exact pins: this repository is a guide you run, not a library you depend on,
+# so reproducible results matter more than flexible resolution.
+dependencies = [
+    "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "pyyaml==6.0.4",
+    "types-pyyaml==6.0.12.20261122",
+    "check-jsonschema==0.40.0",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/evalkit", "src/guardkit", "src/demo"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src", "evals", "tests", "promptfoo"]
+mypy_path = "src"
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+pythonpath = [".", "src"]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+markers = [
+    "attack: runs the injection corpus against the demo apps",
+]
+
+[tool.coverage.run]
+source = ["src", "evals", "promptfoo"]
+branch = true
+
+[tool.coverage.report]
+# Set just under the measured figure; raise it as coverage grows, never lower it.
+fail_under = 98
+show_missing = true
+skip_covered = true

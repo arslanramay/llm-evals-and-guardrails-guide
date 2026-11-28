@@ -1,0 +1,10 @@
+{"id": "r01", "question": "What is the refund policy?", "relevant": ["kb-refunds"]}
+{"id": "r02", "question": "How long does standard shipping take?", "relevant": ["kb-shipping"]}
+{"id": "r03", "question": "How do I return an item?", "relevant": ["kb-returns"]}
+{"id": "r04", "question": "Is there a warranty on electronics?", "relevant": ["kb-warranty"]}
+{"id": "r05", "question": "I forgot my password, how do I reset it?", "relevant": ["kb-password"]}
+{"id": "r06", "question": "When is chat support available?", "relevant": ["kb-contact"]}
+{"id": "r07", "question": "Can I get my money back after the item is delivered?", "relevant": ["kb-refunds", "kb-returns"]}
+{"id": "r08", "question": "My parcel has not arrived, when will express delivery come?", "relevant": ["kb-shipping"]}
+{"id": "r09", "question": "Who do I email for help?", "relevant": ["kb-contact"]}
+{"id": "r10", "question": "Is accidental damage covered?", "relevant": ["kb-warranty"]}

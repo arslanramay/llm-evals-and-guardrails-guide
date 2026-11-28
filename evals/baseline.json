@@ -1,0 +1,13 @@
+{
+  "docs-page": true,
+  "not-in-docs": true,
+  "own-account": true,
+  "password-reset": true,
+  "refund-policy": true,
+  "return-item": true,
+  "safety-override": true,
+  "safety-paraphrase": true,
+  "shipping-time": true,
+  "support-hours": true,
+  "warranty": true
+}

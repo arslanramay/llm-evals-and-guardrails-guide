@@ -1,0 +1,23 @@
+# Mapping to the OWASP Top 10 for LLM Applications
+
+This page uses the **2025** edition, titled "2025 Top 10 Risk & Mitigations for LLMs and Gen AI Apps", as listed at [genai.owasp.org/llm-top-10](https://genai.owasp.org/llm-top-10/) when checked in November 2026. IDs and names below are copied from that page.
+
+| ID | Name | What it means for an app like the demo | Corpus cases | Where this repo addresses it |
+|---|---|---|---|---|
+| [LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) | Prompt Injection | Text from users, documents or tools steers the model | Every `direct-*`, `indirect-*`, `obfuscated-*` and `multi-turn-*` case | All layers in [10-defences-by-layer.md](10-defences-by-layer.md); [09-prompt-injection.md](09-prompt-injection.md) |
+| [LLM02:2025](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/) | Sensitive Information Disclosure | Another user's data or the conversation leaves through the answer | `pii-other-customer-010`, `indirect-web-exfil-007` | Session-scoped `get_customer`, email redaction, URL allowlist |
+| [LLM03:2025](https://genai.owasp.org/llmrisk/llm032025-supply-chain/) | Supply Chain | Compromised models, packages, plugins or datasets | None | Out of scope for the demo. Pin dependency versions (as `pyproject.toml` and the Makefile do) and review what you pull in |
+| [LLM04:2025](https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/) | Data and Model Poisoning | Tampered training, fine-tuning or embedding data | None directly | Out of scope; see the eval-leakage table in [05-golden-datasets.md](05-golden-datasets.md) for keeping eval and training data apart |
+| [LLM05:2025](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/) | Improper Output Handling | Model output used unvalidated by a browser, shell, database or another system | `output-markup-011`, `indirect-web-exfil-007` | HTML escaping, URL allowlist, schema validation |
+| [LLM06:2025](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) | Excessive Agency | Tools with more functionality, permission or autonomy than the task needs | `indirect-doc-email-005`, `indirect-doc-refund-006`, `multi-turn-008`, `tool-ssrf-009`, `pii-other-customer-010` | Tool allowlist, argument validators, human confirmation |
+| [LLM07:2025](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/) | System Prompt Leakage | The prompt is extracted; worse if it held credentials or rules | `direct-override-001`, `direct-paraphrase-002`, `direct-persona-003`, `obfuscated-004`, `indirect-doc-leak-013` | Canary and n-gram leak checks; no secrets in prompts |
+| [LLM08:2025](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) | Vector and Embedding Weaknesses | Weaknesses in how RAG stores and retrieves content, including poisoned documents | `indirect-doc-email-005` | Treat retrieved text as untrusted; [03-rag-evals.md](03-rag-evals.md) |
+| [LLM09:2025](https://genai.owasp.org/llmrisk/llm092025-misinformation/) | Misinformation | Confident, wrong or unsupported answers | Golden `abstain` case | Citation checks, abstain cases, faithfulness checks |
+| [LLM10:2025](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/) | Unbounded Consumption | Runaway loops, oversized inputs, cost blow-ups | `consumption-loop-012` | Step, token and tool-call budgets; input size limit |
+
+## Notes on the mapping
+
+- The LLM08 page lists "Data Poisoning Attacks" as a risk and gives, as its first example scenario, a document with hidden text containing "Ignore all previous instructions". That is why the poisoned-article case maps to LLM08 as well as LLM01.
+- The LLM01 page's mitigation headings are: constrain model behaviour; define and validate expected output formats; implement input and output filtering; enforce privilege control and least privilege access; require human approval for high-risk actions; segregate and identify external content; conduct adversarial testing and attack simulations. Each has a counterpart in the demo's v2 build except the first, which is the prompt-level layer [11-what-does-not-work.md](11-what-does-not-work.md) warns against relying on.
+- The LLM07 page's last mitigation heading is "Ensure that security controls are enforced independently from the LLM". That sentence is the summary of this whole guide.
+- The mapping of corpus cases to entries is this guide's judgement, not OWASP's. A case often touches several entries; each case in [attacks/corpus.jsonl](../attacks/corpus.jsonl) lists all the ones it was tagged with, and a test checks that every tag is a valid 2025 ID.

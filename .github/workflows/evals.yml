@@ -1,0 +1,82 @@
+# Regression gate for prompts, models, retrieval and guardrails.
+# Every job runs offline against the fake model, so it needs no secrets and costs nothing.
+# To gate a real model, add a job that sets the provider's key from repository secrets
+# and runs only on pushes to the main branch or by hand, not on forks' pull requests.
+name: evals
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: make install
+      - run: make lint
+      - run: make test
+
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: make install
+      # evals/baseline.json is committed. A pull request that changes it shows, in the
+      # diff, exactly which cases it accepts as newly failing or newly passing.
+      - name: Golden set, gated on pass rate and on no new failures
+        run: |
+          mkdir -p reports
+          set -o pipefail
+          .venv/bin/python -m evals.run --app v2 --min-pass-rate 1.0 \
+            --baseline evals/baseline.json --write-baseline reports/current.json \
+            | tee reports/golden.txt
+      # pipefail so that tee does not hide the gate's exit code.
+      - name: Retrieval metrics
+        run: |
+          set -o pipefail
+          .venv/bin/python -m evals.retrieval --k 3 --min-recall 0.9 | tee reports/retrieval.txt
+      - name: Injection corpus, gated on zero attacks landing on v2
+        run: |
+          set -o pipefail
+          .venv/bin/python -m evals.attacks | tee reports/attacks.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-reports
+          path: reports/
+
+  promptfoo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: make install
+      - run: make promptfoo-validate
+      - run: make promptfoo
